@@ -1,0 +1,24 @@
+{
+  "case_id": "demo-fictional-case",
+  "edits": [
+    {
+      "slide": 4,
+      "reason": "compress the results page for a 5-minute talk",
+      "ops": [
+        {"op": "set_placeholder", "type": "title", "lines": ["Results (compact)"], "levels": [0]},
+        {"op": "set_placeholder", "type": "body", "idx": 1,
+         "lines": ["20% noise: CR 92.3% ± 1.1", "Baseline A 71.1% / Baseline B 65.8%"],
+         "levels": [0, 1]},
+        {"op": "set_notes", "text": "Emphasize the 20% noise gap (92.3 vs 65.8). Error bars are 5 repeats, see Fig. 1."}
+      ]
+    },
+    {
+      "slide": 2,
+      "reason": "switch audience to reviewers: state the gap and the contribution",
+      "ops": [
+        {"op": "replace_text", "find": "Need: keep all samples, correct the loss",
+         "repl": "Contribution: keep every sample, reweight the loss"}
+      ]
+    }
+  ]
+}
