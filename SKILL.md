@@ -137,6 +137,14 @@ python3 /skills/weekly-skill/scripts/check_result_contract.py --case /input/case
 
 ## 验证与最终交付
 
+`finalize`（或单独 `run_all.py assemble`）会以 `slideplan.json`/`retemplate-plan.json`、
+`evidence_map.json` 与真实校验结果为源，自动组装完整 `result.json`：自动回填契约字段、从
+slideplan 的 `evidence` 派生 `evidence_map` 与 `sources`、写入真实 `verification`
+（validate/consistency/layout-check/diff 的退出码与结果）与 `run_meta`、把 `status` 设为可核验
+的真实状态。因此**务必把每页证据写在 slideplan 的 `evidence` 数组里**（`ref/locator/type/
+caption`），模型只需复核并在 `finalize` 后补充 `human_confirm`/`uncertainty` 等科学判断；不要
+依赖手写整个 result.json。
+
 1. **模板核验**：单一母版；占位符真实继承（未手写字号字体覆盖主题）；整册（非封面）都套新模板。
 2. **版式核验**：`check_layout.py` 无溢出（或已按阶梯处理）；无字号压到不可读。
 3. **图表核验**：图等比缩放未拉伸；图号与正文引用对齐；矢量/位图混排已处理。

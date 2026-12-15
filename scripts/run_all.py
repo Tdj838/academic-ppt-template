@@ -207,9 +207,25 @@ def cmd_render(args):
     return subprocess.call(cmd)
 
 
+def cmd_assemble(args):
+    case = args.case or _case_from_work(args)
+    if not case or not os.path.exists(case):
+        log("case.json not found for assemble")
+        return 2
+    cmd = [sys.executable, os.path.join(HERE, "assemble_result.py"),
+           "--case", case, "--work", args.work, "--out", args.out, "--write"]
+    return subprocess.call(cmd)
+
+
 def cmd_finalize(args):
     result_path = os.path.join(args.out, "result.json")
     report = {"checks": []}
+    # auto-assemble a complete result.json from actual artifacts first
+    case = args.case or _case_from_work(args)
+    if case and os.path.exists(case):
+        subprocess.call([sys.executable, os.path.join(HERE, "assemble_result.py"),
+                         "--case", case, "--work", args.work, "--out", args.out,
+                         "--write"])
     # structural deck validation
     deck = args.deck or os.path.join(args.out, "deck.pptx")
     if os.path.exists(deck):
@@ -346,7 +362,7 @@ def main():
     ap.add_argument("command", choices=["start", "extract", "inspect-template",
                                         "build", "render", "edit", "diff",
                                         "version", "retemplate", "consistency",
-                                        "layout-check", "finalize"])
+                                        "layout-check", "assemble", "finalize"])
     ap.add_argument("--root", default="/input")
     ap.add_argument("--work", default="/app/work")
     ap.add_argument("--out", default="/app/output")
@@ -389,6 +405,8 @@ def main():
         return cmd_consistency(args)
     if args.command == "layout-check":
         return cmd_layout_check(args)
+    if args.command == "assemble":
+        return cmd_assemble(args)
     if args.command == "finalize":
         return cmd_finalize(args)
     return 2
