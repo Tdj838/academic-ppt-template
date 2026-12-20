@@ -126,6 +126,15 @@ def main():
         validate_exit = r.returncode
     validate_pass = (validate_exit == 0)
 
+    # ---- per-page placement & inheritance records (real, from the deck) ----
+    page_records = None
+    if os.path.exists(deck):
+        pr_path = os.path.join(args.out, "page-records.json")
+        subprocess.run([sys.executable, os.path.join(HERE, "inspect_deck.py"),
+                        "--deck", deck, "--out", pr_path],
+                       capture_output=True, text=True)
+        page_records = load(pr_path)
+
     consistency = load(os.path.join(args.out, "consistency.json"))
     layout = load(os.path.join(args.out, "layout-check.json"))
     diff = load(os.path.join(args.out, "deck-diff.json"))
@@ -253,6 +262,14 @@ def main():
             "result": "pass",
             "detail": "%d preview(s)" % len(previews),
         })
+    if page_records is not None:
+        dev = page_records.get("deviation_count", 0)
+        verification.append({
+            "check": "page_placement_records",
+            "result": "pass" if dev == 0 else "warn",
+            "detail": "%d slide(s) recorded, %d deviation(s)" %
+                      (len(page_records.get("slides", [])), dev),
+        })
 
     # ---- uncertainty ----
     uncertainty = []
@@ -267,6 +284,10 @@ def main():
         uncertainty.append("no rendered PDF/PNG preview available")
     if not evidence_map:
         uncertainty.append("no per-slide evidence map produced")
+    if page_records and page_records.get("deviation_count"):
+        uncertainty.append("per-page placement deviations present: see page-records.json")
+    if page_records and page_records.get("master_count", 0) != 1:
+        uncertainty.append("multiple slide masters used (inheritance ambiguity)")
 
     # ---- status ----
     if validate_pass and not uncertainty:
@@ -319,10 +340,19 @@ def main():
             "deck_diff": art(os.path.join(args.out, "deck-diff.json")),
             "consistency": art(os.path.join(args.out, "consistency.json")),
             "layout_check": art(os.path.join(args.out, "layout-check.json")),
+            "page_records": art(os.path.join(args.out, "page-records.json")),
             "versions": [v for v in versions if os.path.exists(v)],
             "preview_pdf": preview_pdf,
             "previews": previews,
         },
+        "template_inheritance": {
+            "masters": (page_records or {}).get("masters", []),
+            "master_count": (page_records or {}).get("master_count", 0),
+            "layouts_used": (page_records or {}).get("layouts_used", []),
+            "theme_fonts": (page_records or {}).get("theme_fonts", {}),
+            "theme_colors": (page_records or {}).get("theme_colors", {}),
+        },
+        "page_records": (page_records or {}).get("slides", []),
         "sources": sources,
         "uncertainty": uncertainty,
         "change_records": change_records,

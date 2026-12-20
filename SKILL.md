@@ -56,9 +56,9 @@ python3 "$SKILL_DIR/scripts/run_all.py" start --root /input --work /app/work --o
 | 4 | **分支**：case 给「论文+模板」→ 读摘要+模板，按 `narrative-mapping.md` 写 `slideplan.json`，`run_all.py build`；case 给「已有 deck+目标模板」→ `run_all.py retemplate` 迁移整册 | 见下 |
 | 5 | 校验：`run_all.py consistency` + `run_all.py layout-check`；有溢出/不一致则改 slideplan 或 edit | 见下 |
 | 6 | 按需编辑：写 `editplan.json` → `run_all.py edit` → `run_all.py diff` → `version.py save` | `edit-rules.md` |
-| 7 | 渲染预览：`run_all.py render`；报 `needs_office_renderer` 用 office-renderer 转 PDF/PNG | 见下 |
-| 8 | 写 `output/evidence_map.json` 并回填契约字段到 `result.json` | 直接读文件后编辑 |
-| 9 | `run_all.py finalize` 结构校验+契约检查；按 `ppt-checklist.md` 自查 | 见下 |
+| 7 | **渲染预览（必做，不可跳过）**：`run_all.py render` 产出 `previews/deck.pdf` 与每页 PNG；报 `needs_office_renderer` 时**必须调用环境的 office-renderer 工具**（见 `environment/resources.yaml`）把 deck 转 PDF、再转每页 PNG 放到 `/app/output/previews/`；无预览则 `status` 必须降级并在 `uncertainty` 说明 | 见下 |
+| 8 | `run_all.py check-plan` 查 slideplan 完整性（claim/evidence/备注/页数），缺则补；`finalize` 会自动组装 result.json（含逐页记录+模板继承） | 见下 |
+| 9 | `run_all.py finalize`（自动 check-plan + assemble + 结构校验 + 契约检查）；按 `ppt-checklist.md` 自查 | 见下 |
 
 **时间不够时降级顺序**：先保 `deck.pptx + evidence_map.json + 契约字段`，再补渲染预览，再补
 一致性/溢出/diff/版本记录。任何情况不留空字段而不说明。
@@ -145,11 +145,14 @@ slideplan 的 `evidence` 派生 `evidence_map` 与 `sources`、写入真实 `ver
 caption`），模型只需复核并在 `finalize` 后补充 `human_confirm`/`uncertainty` 等科学判断；不要
 依赖手写整个 result.json。
 
-1. **模板核验**：单一母版；占位符真实继承（未手写字号字体覆盖主题）；整册（非封面）都套新模板。
+1. **模板核验**：单一母版；占位符真实继承（未手写字号字体覆盖主题）；整册（非封面）都套新模板；
+   `result.json` 的 `template_inheritance`（母版/版式/主题字体配色）与 `page_records`（逐页
+   版式、占位符、图、备注、偏差）可查、可复核。
 2. **版式核验**：`check_layout.py` 无溢出（或已按阶梯处理）；无字号压到不可读。
 3. **图表核验**：图等比缩放未拉伸；图号与正文引用对齐；矢量/位图混排已处理。
 4. **一致性核验**：`check_consistency.py` 无 deviations；页脚/页码/标题位置/字号层级统一。
-5. **渲染核验**：`validate_pptx.py` 通过；有 PDF/PNG 预览且与 pptx 一致；换机/换字体不崩版。
+5. **渲染核验**：`validate_pptx.py` 通过；**必须**有真实 PDF/PNG 预览（`previews/deck.pdf` +
+   每页 PNG）且与 pptx 一致；换机/换字体不崩版。
 6. **契约核验**：`check_result_contract.py` 通过；缺失字段在 `contract_coverage.missing`。
 7. 只有全部核验后才标 `success`；不得编造数字、版本、日志、哈希、运行结果或已完成的检查。
 

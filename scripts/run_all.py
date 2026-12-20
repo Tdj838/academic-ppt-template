@@ -217,11 +217,37 @@ def cmd_assemble(args):
     return subprocess.call(cmd)
 
 
+def cmd_check_plan(args):
+    plan = args.plan or os.path.join(args.work, "slideplan.json")
+    if not os.path.exists(plan):
+        plan = os.path.join(args.work, "retemplate-plan.json")
+    if not os.path.exists(plan):
+        log("no slideplan/retemplate-plan found")
+        return 2
+    case = args.case or _case_from_work(args)
+    cmd = [sys.executable, os.path.join(HERE, "check_plan.py"), "--plan", plan]
+    if case and os.path.exists(case):
+        cmd += ["--case", case]
+    return subprocess.call(cmd)
+
+
 def cmd_finalize(args):
     result_path = os.path.join(args.out, "result.json")
     report = {"checks": []}
-    # auto-assemble a complete result.json from actual artifacts first
     case = args.case or _case_from_work(args)
+    # quality gate on the slide plan first (science completeness)
+    plan = os.path.join(args.work, "slideplan.json")
+    if not os.path.exists(plan):
+        plan = os.path.join(args.work, "retemplate-plan.json")
+    if os.path.exists(plan):
+        rc = subprocess.call([sys.executable, os.path.join(HERE, "check_plan.py"),
+                              "--plan", plan] +
+                             (["--case", case] if case and os.path.exists(case)
+                              else []))
+        report["checks"].append({"check": "plan_quality_gate",
+                                 "result": "pass" if rc == 0 else "warn",
+                                 "exit": rc})
+    # auto-assemble a complete result.json from actual artifacts first
     if case and os.path.exists(case):
         subprocess.call([sys.executable, os.path.join(HERE, "assemble_result.py"),
                          "--case", case, "--work", args.work, "--out", args.out,
@@ -238,7 +264,6 @@ def cmd_finalize(args):
         report["checks"].append({"check": "deck_structural",
                                  "result": "fail", "detail": "no deck"})
     # contract check
-    case = args.case or _case_from_work(args)
     if case and os.path.exists(case) and os.path.exists(result_path):
         rc = subprocess.call([sys.executable,
                               os.path.join(HERE, "check_result_contract.py"),
@@ -362,7 +387,8 @@ def main():
     ap.add_argument("command", choices=["start", "extract", "inspect-template",
                                         "build", "render", "edit", "diff",
                                         "version", "retemplate", "consistency",
-                                        "layout-check", "assemble", "finalize"])
+                                        "layout-check", "check-plan", "assemble",
+                                        "finalize"])
     ap.add_argument("--root", default="/input")
     ap.add_argument("--work", default="/app/work")
     ap.add_argument("--out", default="/app/output")
@@ -407,6 +433,8 @@ def main():
         return cmd_layout_check(args)
     if args.command == "assemble":
         return cmd_assemble(args)
+    if args.command == "check-plan":
+        return cmd_check_plan(args)
     if args.command == "finalize":
         return cmd_finalize(args)
     return 2
