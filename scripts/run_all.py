@@ -152,7 +152,8 @@ def cmd_start(args):
 
 def cmd_extract(args):
     cmd = [sys.executable, os.path.join(HERE, "pdf_extract.py"),
-           "--out-dir", args.work]
+           "--out-dir", args.work,
+           "--images-dir", os.path.join(args.work, "figures")]
     paper = _paper_from_work(args)
     if paper and os.path.exists(paper):
         cmd += ["--pdf", paper]

@@ -51,7 +51,7 @@ python3 "$SKILL_DIR/scripts/run_all.py" start --root /input --work /app/work --o
 
 | 步 | 动作 | 命令/位置 |
 |---|---|---|
-| 2 | 抽取论文文本：`run_all.py extract`；无 Python PDF 库用 `pdf-text-tool`，扫描/公式图片用 `pdf-render-tool`+`ocr-tool` | 见下 |
+| 2 | 抽取论文文本 + 图：`run_all.py extract`（自动把嵌入位图抽到 `/app/work/figures/`，并在 `paper_digest.json` 每页 `images` 记录文件名）；无 Python PDF 库用 `pdf-text-tool`，扫描/公式图片用 `pdf-render-tool`+`ocr-tool` | 见下 |
 | 3 | 解析目标模板（版式/占位符/主题字体颜色）：`run_all.py inspect-template` → `work/template.json` | 见下 |
 | 4 | **分支**：case 给「论文+模板」→ 读摘要+模板，按 `narrative-mapping.md` 写 `slideplan.json`，`run_all.py build`；case 给「已有 deck+目标模板」→ `run_all.py retemplate` 迁移整册 | 见下 |
 | 5 | 校验：`run_all.py consistency` + `run_all.py layout-check`；有溢出/不一致则改 slideplan 或 edit | 见下 |

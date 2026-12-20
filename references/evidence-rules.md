@@ -27,6 +27,11 @@
 
 - 插入图用 `slideplan.json` 的 `image` 项：`path` 指向 `/app/work/figures/` 下抽取的
   图，`alt` 写图号；图宽高按原图比例，不裁切。
+- **优先使用 `extract` 已抽出的原图**：`pdf_extract.py` 会在 `/app/work/figures/` 生成
+  `pageN_imgM.{png,jpg}`，并在 `paper_digest.json` 每页的 `images` 字段记录文件名；把对应页
+  的图号（如 `Fig. 3`）与该页的 `images` 匹配后插入。抽到图而不插、或插入与图号不符的图，
+  都是丢分点（图表引用/图表适配/图表插入三项都考）。
+- 抽出的图可能含 logo/装饰图（<1.5KB 已过滤，但仍有残留），按图号与上下文核对后再用。
 - **不生成占位图、不凭空画曲线**；没有真实图就只放文字引用。
 
 ## 3. 数字与单位保真

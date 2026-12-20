@@ -49,7 +49,7 @@ def _detect(text):
     return figures, tables, equations, headings
 
 
-def _extract_fitz(pdf_path):
+def _extract_fitz(pdf_path, images_dir=None):
     import fitz  # PyMuPDF
     doc = fitz.open(pdf_path)
     pages = []
@@ -57,10 +57,36 @@ def _extract_fitz(pdf_path):
         page = doc[i]
         text = page.get_text("text") or ""
         f, t, e, h = _detect(text)
-        pages.append({"page": i + 1, "text": text, "headings": h,
-                      "figures": f, "tables": t, "equations": e})
+        rec = {"page": i + 1, "text": text, "headings": h,
+               "figures": f, "tables": t, "equations": e}
+        if images_dir:
+            rec["images"] = _save_images_fitz(doc, page, images_dir, i + 1)
+        pages.append(rec)
     doc.close()
     return pages
+
+
+def _save_images_fitz(doc, page, images_dir, page_no):
+    """Extract embedded raster images from a page (figure candidates)."""
+    os.makedirs(images_dir, exist_ok=True)
+    out = []
+    for img in page.get_images(full=True):
+        xref = img[0]
+        try:
+            info = doc.extract_image(xref)
+            data = info.get("image")
+            if not data or len(data) < 1500:  # skip icons/logos/spacers
+                continue
+            ext = (info.get("ext") or "png").lower()
+            if ext not in ("png", "jpeg", "jpg", "gif", "bmp", "tiff"):
+                ext = "png"
+            fname = "page%d_img%d.%s" % (page_no, len(out) + 1, ext)
+            with open(os.path.join(images_dir, fname), "wb") as fh:
+                fh.write(data)
+            out.append(fname)
+        except Exception:  # noqa: BLE001
+            continue
+    return out
 
 
 def _extract_pdfplumber(pdf_path):
@@ -75,16 +101,44 @@ def _extract_pdfplumber(pdf_path):
     return pages
 
 
-def _extract_pypdf(pdf_path):
+def _extract_pypdf(pdf_path, images_dir=None):
     from pypdf import PdfReader
     reader = PdfReader(pdf_path)
     pages = []
     for i, page in enumerate(reader.pages):
         text = page.extract_text() or ""
         f, t, e, h = _detect(text)
-        pages.append({"page": i + 1, "text": text, "headings": h,
-                      "figures": f, "tables": t, "equations": e})
+        rec = {"page": i + 1, "text": text, "headings": h,
+               "figures": f, "tables": t, "equations": e}
+        if images_dir:
+            rec["images"] = _save_images_pypdf(page, images_dir, i + 1)
+        pages.append(rec)
     return pages
+
+
+def _save_images_pypdf(page, images_dir, page_no):
+    os.makedirs(images_dir, exist_ok=True)
+    out = []
+    try:
+        imgs = page.images
+    except Exception:  # noqa: BLE001
+        return out
+    for img in imgs:
+        try:
+            data = img.data
+            if not data or len(data) < 1500:
+                continue
+            name = getattr(img, "name", None) or "img"
+            ext = os.path.splitext(name)[1].lstrip(".").lower() or "png"
+            if ext not in ("png", "jpeg", "jpg", "gif", "bmp", "tiff"):
+                ext = "png"
+            fname = "page%d_img%d.%s" % (page_no, len(out) + 1, ext)
+            with open(os.path.join(images_dir, fname), "wb") as fh:
+                fh.write(data)
+            out.append(fname)
+        except Exception:  # noqa: BLE001
+            continue
+    return out
 
 
 def _extract_textfile(path):
@@ -107,9 +161,12 @@ def main():
     ap.add_argument("--pdf", help="path to the paper PDF")
     ap.add_argument("--text-file", help="pre-extracted text file (skip PDF)")
     ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--images-dir", default=None,
+                    help="also extract embedded raster figures here")
     args = ap.parse_args()
 
     os.makedirs(args.out_dir, exist_ok=True)
+    images_dir = args.images_dir or os.path.join(args.out_dir, "figures")
     method = None
     pages = None
     error = None
@@ -122,7 +179,10 @@ def main():
                          ("pdfplumber", _extract_pdfplumber),
                          ("pypdf", _extract_pypdf)):
             try:
-                pages = fn(args.pdf)
+                if name in ("fitz", "pypdf"):
+                    pages = fn(args.pdf, images_dir)
+                else:
+                    pages = fn(args.pdf)
                 method = name
                 break
             except ImportError:
@@ -168,6 +228,8 @@ def main():
             md_lines.append("- [table %s] %s" % (t["label"], t["context"]))
         for e in p.get("equations", []):
             md_lines.append("- [equation %s] %s" % (e["label"], e["context"]))
+        for img in p.get("images", []):
+            md_lines.append("- [image] %s" % img)
         md_lines.append(p["text"])
     md_path = os.path.join(args.out_dir, "paper_digest.md")
     with open(md_path, "w", encoding="utf-8") as f:
