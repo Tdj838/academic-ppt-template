@@ -75,7 +75,7 @@ def _save_images_fitz(doc, page, images_dir, page_no):
         try:
             info = doc.extract_image(xref)
             data = info.get("image")
-            if not data or len(data) < 1500:  # skip icons/logos/spacers
+            if not data or len(data) < 8000:  # skip icons/logos/spacers
                 continue
             ext = (info.get("ext") or "png").lower()
             if ext not in ("png", "jpeg", "jpg", "gif", "bmp", "tiff"):
@@ -126,7 +126,7 @@ def _save_images_pypdf(page, images_dir, page_no):
     for img in imgs:
         try:
             data = img.data
-            if not data or len(data) < 1500:
+            if not data or len(data) < 8000:
                 continue
             name = getattr(img, "name", None) or "img"
             ext = os.path.splitext(name)[1].lstrip(".").lower() or "png"

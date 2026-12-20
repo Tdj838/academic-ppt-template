@@ -39,6 +39,22 @@ description: >-
    渲染 PDF/PNG + `check_consistency.py` + `check_layout.py` 四重复核。
 7. **保真与诚实。** 数字、单位、方法名、图号逐字保真；异常分别说明，不编造。
 
+## 写 slideplan 前的铁律（决定分数，务必逐条做到）
+
+1. **页序固定**：cover → background/gap → objective → method → results(可多页) →
+   limitations → conclusion/thanks；不超过 `max_slides`。
+2. **一页一个 claim**：`claim` 是本页唯一主结论，本页所有要点都支撑它。
+3. **结果页是核心**：把论文**主要数值结果**（准确率/误差/对比/显著性）放进去并逐字保真：
+   `92.3% ± 1.1` 不能写 `92%`；结论方向不反向。
+4. **每页挂 evidence**：`evidence` 至少一条，`ref` 用论文原图号/表号，`locator` 写 `§+页码`，
+   `caption` 写原文关键句。
+5. **图要插**：`extract` 抽出的 `work/figures/pageN_imgM.*` 按图号匹配后放进 `image` 项
+   （`alt` 写 `Fig. N`），等比适配不拉伸；对不上号就只引用不插图，**绝不张冠李戴**。
+6. **备注不重复正文**：写「过渡 + 强调 + 限制 + 备问指向」。
+7. 写完立即 `run_all.py check-plan` 自查，缺 claim/evidence/备注就补，再 build。
+
+完整 JSON 示例见 `references/slide-plan-schema.md`；证据/图规则见 `references/evidence-rules.md`。
+
 ## 快速流程（900 秒 / 64 次模型请求）
 
 > `SKILL_DIR` 为本技能目录（平台通常为 `/skills/weekly-skill`）。命令用绝对路径、`python3`；
